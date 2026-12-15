@@ -1,0 +1,39 @@
+version: '3'
+
+services:
+  web:
+    build:
+      context: .
+    ports:
+      - "5000:5000"
+    environment:
+      - USERNAME_DB=postgres
+      - PASSWORD_DB=${MONITOR_DB_PASSWORD:?Set MONITOR_DB_PASSWORD}
+      - READ_DB_SERVICE_HOST=postgres
+      - WRITE_DB_SERVICE_HOST=postgres
+      - PORT_DB=5432
+      - NAME_DB=project
+      - PORT=5000
+      - CRON_INTERVAL=1
+    depends_on:
+      - postgres
+    networks:
+      - project
+
+  postgres:
+    image: "postgres:13"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${MONITOR_DB_PASSWORD:?Set MONITOR_DB_PASSWORD}
+      POSTGRES_DB: project
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - project
+
+volumes:
+  pg_data:
+networks:
+  project:
