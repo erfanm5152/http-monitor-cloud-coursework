@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{.Values.httpMonitor.appName}}
+  annotations:
+    "helm.sh/hook-weight": "2"
+spec:
+  replicas: {{ .Values.httpMonitor.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{.Values.httpMonitor.appName}}
+  template:
+    metadata:
+      labels:
+        app: {{.Values.httpMonitor.appName}}
+    spec:
+      containers:
+        - name: {{.Values.httpMonitor.appName}}
+          image: "{{.Values.httpMonitor.image.repository}}:{{.Values.httpMonitor.image.tag}}"
+          ports:
+            - containerPort: {{ .Values.httpMonitor.port.containerPort }}
+          resources:
+            requests:
+              cpu: {{.Values.httpMonitor.resource.requests.cpu}}
+              memory: {{.Values.httpMonitor.resource.requests.memory}}
+            limits:
+              cpu: {{.Values.httpMonitor.resource.limits.cpu}}
+              memory: {{.Values.httpMonitor.resource.limits.memory}}
+          env:
+            - name: PORT
+              valueFrom:
+                configMapKeyRef:
+                  key: PORT
+                  name: {{.Values.httpMonitor.appName}}
+            - name: CRON_INTERVAL
+              valueFrom:
+                configMapKeyRef:
+                  key: CRON_INTERVAL
+                  name: {{.Values.httpMonitor.appName}}
+            - name: READ_DB_SERVICE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  key: READ_DB_SERVICE_HOST
+                  name: {{.Values.httpMonitor.appName}}
+            - name: WRITE_DB_SERVICE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  key: WRITE_DB_SERVICE_HOST
+                  name: {{.Values.httpMonitor.appName}}
+            - name: PORT_DB
+              valueFrom:
+                configMapKeyRef:
+                  key: PORT_DB
+                  name: {{.Values.httpMonitor.appName}}
+            - name: USERNAME_DB
+              valueFrom:
+                secretKeyRef:
+                  key: USERNAME_DB
+                  name: {{.Values.database.appName}}
+            - name: PASSWORD_DB
+              valueFrom:
+                secretKeyRef:
+                  key: PASSWORD_DB
+                  name: {{.Values.database.appName}}
+            - name: NAME_DB
+              valueFrom:
+                secretKeyRef:
+                  key: NAME_DB
+                  name: {{.Values.database.appName}}

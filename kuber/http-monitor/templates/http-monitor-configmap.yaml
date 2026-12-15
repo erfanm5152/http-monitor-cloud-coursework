@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{.Values.httpMonitor.appName}}
+data:
+  PORT: "{{ .Values.configMap.portApp }}"
+  CRON_INTERVAL: "{{ .Values.configMap.cronInterval }}"
+  READ_DB_SERVICE_HOST: "{{ .Values.database.appName }}"
+  WRITE_DB_SERVICE_HOST: "{{ .Values.database.appName }}-0"
+  PORT_DB: "{{ .Values.configMap.portDB }}"
+

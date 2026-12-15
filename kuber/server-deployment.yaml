@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: server
+  template:
+    metadata:
+      labels:
+        app: server
+    spec:
+      containers:
+      - name: server
+        image: erfanm5152/project:1.2
+        ports:
+          - containerPort: 65432
+        resources:
+          requests:
+            cpu: 100m
+            memory: 500Mi
+          limits:
+            cpu: 150m
+            memory: 600Mi
+        env:
+          - name: PORT
+            valueFrom:
+              configMapKeyRef:
+                key: PORT
+                name: server-config
+          - name: CRON_INTERVAL
+            valueFrom:
+              configMapKeyRef:
+                key: CRON_INTERVAL
+                name: server-config
+          - name: READ_DB_SERVICE_HOST
+            valueFrom:
+              configMapKeyRef:
+                key: READ_DB_SERVICE_HOST
+                name: server-config
+          - name: WRITE_DB_SERVICE_HOST
+            valueFrom:
+              configMapKeyRef:
+                key: WRITE_DB_SERVICE_HOST
+                name: server-config
+          - name: PORT_DB
+            valueFrom:
+              configMapKeyRef:
+                key: PORT_DB
+                name: server-config
+          - name: USERNAME_DB
+            valueFrom:
+              secretKeyRef:
+                key: USERNAME_DB
+                name: db-secret
+          - name: PASSWORD_DB
+            valueFrom:
+              secretKeyRef:
+                key: PASSWORD_DB
+                name: db-secret
+          - name: NAME_DB
+            valueFrom:
+              secretKeyRef:
+                key: NAME_DB
+                name: db-secret

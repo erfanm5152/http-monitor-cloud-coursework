@@ -1,0 +1,55 @@
+httpMonitor:
+  appName: http-monitor
+  replicaCount: 2
+  image:
+    repository: erfanm5152/project
+    tag: 1.2
+  port:
+    sourcePort: 80
+    containerPort: 65432
+
+  resource:
+    requests:
+      cpu: "100m"
+      memory: "500Mi"
+    limits:
+      cpu: "150m"
+      memory: "600Mi"
+  hpa:
+    minReplica: 2
+    maxReplica: 5
+    cpuAverage: 75
+
+
+
+database:
+  appName: postgres
+  replicaCount: 2
+  image:
+    repository: postgres
+    tag: 13
+  port:
+    sourcePort: 5432
+    containerPort: 5432
+  resource:
+    requests:
+      cpu: "200m"
+      memory: "1Gi"
+    limits:
+      cpu: "300m"
+      memory: "1.5Gi"
+    storage: "100Mi"
+  secret:
+    dbname: cHJvamVjdA==
+    username: cG9zdGdyZXM=
+    password: ""
+  volume:
+    name: data
+
+
+configMap:
+  portApp: 5000
+  portDB: 5432
+  cronInterval: 1
+
+

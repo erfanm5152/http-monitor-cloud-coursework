@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: "{{.Values.httpMonitor.appName}}"
+spec:
+  selector:
+    app: {{.Values.httpMonitor.appName}}
+  ports:
+  - protocol: TCP
+    port: {{.Values.httpMonitor.port.sourcePort}}
+    targetPort: {{ .Values.configMap.portApp }}

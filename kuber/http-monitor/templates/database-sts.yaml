@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{.Values.database.appName}}
+spec:
+  selector:
+    app: {{.Values.database.appName}}
+  ports:
+    - protocol: TCP
+      port: {{.Values.database.port.sourcePort}}
+      targetPort: {{.Values.configMap.portDB}}
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{.Values.database.appName}}
+  annotations:
+    "helm.sh/hook-weight": "1"
+spec:
+  serviceName: {{.Values.database.appName}}
+  replicas: {{ .Values.database.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{.Values.database.appName}}
+  template:
+    metadata:
+      labels:
+        app: {{.Values.database.appName}}
+    spec:
+      initContainers:
+        - name: "{{.Values.database.appName}}-init"
+          image: "{{.Values.database.image.repository}}:{{.Values.database.image.tag}}"
+          command:
+            - bash
+            - "-c"
+            - |
+              set -ex
+              [[ `hostname` =~ -([0-9]+)$ ]] || exit 1
+              ordinal=${BASH_REMATCH[1]}
+              if [[ $ordinal -eq 0 ]]; then
+                printf "I am the primary"
+              else
+                printf "I am a read-only replica"
+              fi
+      containers:
+        - name: {{.Values.database.appName}}
+          image: "{{.Values.database.image.repository}}:{{.Values.database.image.tag}}"
+          ports:
+            - name: {{.Values.database.appName}}
+              containerPort: {{.Values.database.port.containerPort}}
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: {{.Values.database.appName}}
+                  key: NAME_DB
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{.Values.database.appName}}
+                  key: USERNAME_DB
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{.Values.database.appName}}
+                  key: PASSWORD_DB
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+                  apiVersion: v1
+          resources:
+            requests:
+              cpu: {{.Values.database.resource.requests.cpu}}
+              memory: {{.Values.database.resource.requests.memory}}
+            limits:
+              cpu: {{.Values.database.resource.limits.cpu}}
+              memory: {{.Values.database.resource.limits.memory}}
+          volumeMounts:
+            - name: {{.Values.database.volume.name}}
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: {{.Values.database.volume.name}}
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: {{.Values.database.resource.storage}}
