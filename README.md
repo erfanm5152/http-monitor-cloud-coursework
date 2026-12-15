@@ -1,24 +1,42 @@
 # HTTP Monitor Cloud Coursework
 
-A Flask service that records HTTP endpoint status and latency in PostgreSQL. The coursework includes a Docker Compose development environment, Kubernetes manifests, and a Helm chart with autoscaling.
+A Flask service that registers HTTP endpoints, checks them on a schedule and stores success and failure counters in PostgreSQL. The project provides a Docker Compose setup, standalone Kubernetes manifests and a Helm chart.
+
+![Flask routes read and write PostgreSQL. A scheduled worker loads each address, requests its endpoint and updates the counters.](docs/monitor-architecture.png)
 
 ## Local run
 
-From the repository root, set `MONITOR_DB_PASSWORD` to a development-only password and start the services.
+Start from the repository root in PowerShell.
 
 ```powershell
 $env:MONITOR_DB_PASSWORD = 'local-development-value'
 docker compose up --build
 ```
 
-The service uses `POST /api/server` to register an endpoint and `GET /api/server/all` to read the current observations. Only add endpoints you manage or are allowed to monitor.
-
-## Kubernetes
-
-The chart is in `kuber/http-monitor`. Supply your own values for the database secret and the application image. The flat manifests in `kuber` document the original deployment; fill in the database Secret for your environment before applying those manifests.
+Compose exposes the API at `http://localhost:5000` and configures one check per minute. Wait for PostgreSQL and the API to be available. The example registers the monitor's own list route using the Compose service name, which is reachable from inside the container.
 
 ```powershell
-helm lint kuber/http-monitor --set-string database.secret.password=local-development-value
+$api = 'http://localhost:5000/api/server'
+$body = @{ address = 'http://web:5000/api/server/all' } | ConvertTo-Json
+$record = Invoke-RestMethod -Uri $api -Method Post -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri "${api}?id=$($record.id)"
 ```
 
-The chart groups the stateless monitor, a persistent PostgreSQL backend, the service endpoints, and the autoscaling definition.
+| Method and path | Result |
+| --- | --- |
+| `POST /api/server` | Registers the JSON `address` and returns its `id` |
+| `GET /api/server?id=…` | Returns one record and its counters, or HTTP 404 for an unknown ID |
+| `GET /api/server/all` | Lists registered addresses and their latest counters |
+
+A new record starts with `success: 0` and `failure: 0`. After the checker receives HTTP 200, the success counter increases. A non-200 response or a connection error increases the failure counter and records `last_failure`. The checks record counters and timestamps. [Service code](main.py)
+
+## Kubernetes and Helm
+
+The [Helm chart](kuber/http-monitor/) defines the API Deployment, Service and CPU-based HorizontalPodAutoscaler and the PostgreSQL StatefulSet with persistent storage. Supply your own image and database Secret values. The PostgreSQL manifest represents the coursework deployment and requires deployment-specific configuration.
+
+```powershell
+helm lint kuber/http-monitor --set-string database.secret.password=docs-local-value
+helm template monitor kuber/http-monitor --set-string database.secret.password=docs-local-value
+```
+
+The [standalone manifests](kuber/) show the corresponding resource definitions. The visual architecture describes one checking process. Every application replica started through the service entry point starts its own scheduler.
