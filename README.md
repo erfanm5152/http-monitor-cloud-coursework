@@ -63,3 +63,7 @@ helm template monitor kuber/http-monitor --set-string database.secret.password=d
 ```
 
 The [standalone manifests](kuber/) show the corresponding resource definitions. The visual architecture describes one checking process. Every application replica started through the service entry point starts its own scheduler.
+
+## License
+
+The original Flask service and its Docker, Kubernetes, and Helm configuration are licensed under the [MIT License](LICENSE). External dependencies and container images follow their respective licenses.
